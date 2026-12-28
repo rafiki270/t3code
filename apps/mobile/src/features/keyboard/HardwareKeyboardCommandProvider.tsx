@@ -29,6 +29,7 @@ import { CommandPalette } from "./CommandPalette";
 import {
   dispatchHardwareKeyboardCommand,
   getRegisteredHardwareKeyboardCommands,
+  isThreadPagePath,
   parseActiveThreadPath,
   subscribeToHardwareKeyboardCommandRegistrations,
   type HardwareKeyboardCommand,
@@ -121,6 +122,10 @@ export function HardwareKeyboardCommandProvider({
       }
     }
     if (pathname !== "/" || navigation.canGoBack()) commands.add("back");
+    // Only the thread itself: Escape on a page above it could drop text typed there. A selection
+    // in the list takes Escape first.
+    if (isThreadPagePath(pathname) && !commands.has("paletteDismiss")) commands.add("showList");
+    else commands.delete("showList");
     if (activeThreadRef !== null) {
       commands.add("files");
       commands.add("agents");
@@ -169,7 +174,7 @@ export function HardwareKeyboardCommandProvider({
         navigation.dispatch(selectWorkspaceDetail({ name: "Thread", params: { draft: {} } }));
         return;
       }
-      if (command === "back") {
+      if (command === "back" || command === "showList") {
         // Beside a visible list, the first detail page has nothing to go back to.
         if (Platform.OS === "ios" && workspaceHasColumns() && firstWorkspaceDetailOpen(navigation))
           return;

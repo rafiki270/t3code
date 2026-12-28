@@ -73,7 +73,11 @@ import {
 } from "./useThreadList";
 import { useSidebarRowThreadKey } from "./useSidebarRowThreadKey";
 import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
-import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
+import { ThreadListCursorRing } from "../keyboard/ThreadListCursorRing";
+import {
+  useThreadJumpShortcuts,
+  useThreadListKeyboardCursor,
+} from "../keyboard/threadKeyboardShortcuts";
 import { requestThreadMessageJump } from "@t3tools/client-runtime/thread-message-jump";
 import { useThreadListSearchMatches } from "./useThreadListSearchMatches";
 import { useHomeListOptions } from "../home/home-list-options";
@@ -535,6 +539,16 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     handleSelectThread,
     props.onOpenPendingTask,
   );
+  const keyboardCursor = useThreadListKeyboardCursor({
+    items: listItems,
+    active: listActive && !selectionMode,
+    selectedThreadKey,
+    listRef,
+    topInset: Platform.OS === "ios" ? barInset : 0,
+    bottomInset: Platform.OS === "ios" ? iosListPaddingBottom : androidListPaddingBottom,
+    onSelectThread: handleSelectThread,
+    onSelectPendingTask: props.onOpenPendingTask,
+  });
   // Recycle equality needs project/search data for titles and favicons; keep reorder support on items and the snooze minute in rows to limit updates.
   const listExtraData = {
     jumpHintByKey,
@@ -583,6 +597,9 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       <>
         {renderListRow(item)}
         {jumpHint ? <ThreadJumpHintBadge label={jumpHint} /> : null}
+        {item.type === "list-thread" || item.type === "list-pending" ? (
+          <ThreadListCursorRing cursor={keyboardCursor} rowKey={item.key} />
+        ) : null}
       </>
     );
   };

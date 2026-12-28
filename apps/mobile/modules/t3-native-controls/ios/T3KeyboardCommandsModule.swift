@@ -26,8 +26,17 @@ public final class T3KeyboardCommandsView: ExpoView {
   // This responder handles hardware shortcuts, so reclaiming it must not show a software keyboard.
   public override var inputView: UIView? { shortcutInputView }
 
+  private static let listActions: Set<Selector> = [
+    #selector(listNext), #selector(listPrevious), #selector(listPageDown), #selector(listPageUp),
+    #selector(listOpen),
+  ]
+
   public override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
-    if action == #selector(openCommandPalette) || action == #selector(paletteNext) || action == #selector(palettePrevious) || action == #selector(paletteDismiss),
+    // A focused text field keeps its arrows, page keys and Return.
+    if Self.listActions.contains(action), window?.t3FirstResponder is UITextInput {
+      return false
+    }
+    if action == #selector(openCommandPalette) || action == #selector(paletteNext) || action == #selector(palettePrevious) || action == #selector(paletteDismiss) || action == #selector(showList),
        let input = window?.t3FirstResponder as? UITextInput,
        input.markedTextRange != nil {
       return false
@@ -46,6 +55,12 @@ public final class T3KeyboardCommandsView: ExpoView {
       enabledCommand("paletteNext", input: UIKeyCommand.inputDownArrow, modifiers: [], action: #selector(paletteNext), title: "Next Result"),
       enabledCommand("palettePrevious", input: UIKeyCommand.inputUpArrow, modifiers: [], action: #selector(palettePrevious), title: "Previous Result"),
       enabledCommand("paletteDismiss", input: UIKeyCommand.inputEscape, modifiers: [], action: #selector(paletteDismiss), title: "Close Command Palette"),
+      enabledCommand("listNext", input: UIKeyCommand.inputDownArrow, modifiers: [], action: #selector(listNext), title: "Next Thread in List"),
+      enabledCommand("listPrevious", input: UIKeyCommand.inputUpArrow, modifiers: [], action: #selector(listPrevious), title: "Previous Thread in List"),
+      enabledCommand("listPageDown", input: UIKeyCommand.inputPageDown, modifiers: [], action: #selector(listPageDown), title: "Next Page of Threads"),
+      enabledCommand("listPageUp", input: UIKeyCommand.inputPageUp, modifiers: [], action: #selector(listPageUp), title: "Previous Page of Threads"),
+      enabledCommand("listOpen", input: "\r", modifiers: [], action: #selector(listOpen), title: "Open Thread"),
+      enabledCommand("showList", input: UIKeyCommand.inputEscape, modifiers: [], action: #selector(showList), title: "Go to Thread List"),
       enabledCommand("back", input: "[", modifiers: .command, action: #selector(goBack), title: "Back"),
       enabledCommand("files", input: "f", modifiers: [.command, .shift], action: #selector(openFiles), title: "Open Files"),
       enabledCommand("terminal", input: "t", modifiers: [.command, .shift], action: #selector(openTerminal), title: "Open Terminal"),
@@ -159,6 +174,16 @@ public final class T3KeyboardCommandsView: ExpoView {
   }
   @objc private func focusSearch() { emit("focusSearch") }
   @objc private func goBack() { emit("back") }
+  @objc private func listNext() { emit("listNext") }
+  @objc private func listPrevious() { emit("listPrevious") }
+  @objc private func listPageDown() { emit("listPageDown") }
+  @objc private func listPageUp() { emit("listPageUp") }
+  @objc private func listOpen() { emit("listOpen") }
+  @objc private func showList() {
+    // Beside a visible list the thread stays open, so leaving its composer is what hands over the keys.
+    window?.endEditing(true)
+    emit("showList")
+  }
   @objc private func openFiles() { emit("files") }
   @objc private func openTerminal() { emit("terminal") }
   @objc private func openReview() { emit("review") }

@@ -524,6 +524,11 @@ function AdaptiveWorkspaceLayoutContent(
   };
   const sidebarCommands = primarySidebarPinned ? [] : (["toggleSidebar"] as const);
   useHardwareKeyboardCommand(sidebarCommands, handleToggleSidebarCommand);
+  useHardwareKeyboardCommand("showList", () => {
+    if (!layout.usesSplitView) return false;
+    if (!panes.primarySidebarVisible) revealPrimarySidebar();
+    return true;
+  });
   // Resizing into a column closes the sheet without this, so the inspector moves into the column.
   const dismissInspectorSheet = () => {
     setFileInspectorPreferredVisible(false);

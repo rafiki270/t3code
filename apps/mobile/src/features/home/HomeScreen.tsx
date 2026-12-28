@@ -87,7 +87,11 @@ import { useSidebarRowThreadKey } from "../threads/useSidebarRowThreadKey";
 import { useThreadListNow } from "../threads/use-thread-list-now";
 import { useSearchScrollRestoration } from "../layout/workspace/useSearchScrollRestoration";
 import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
-import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
+import { ThreadListCursorRing } from "../keyboard/ThreadListCursorRing";
+import {
+  useThreadJumpShortcuts,
+  useThreadListKeyboardCursor,
+} from "../keyboard/threadKeyboardShortcuts";
 import { usePendingThreadOrder } from "../../state/thread-order";
 import { relayEnvironmentDiscovery } from "../../state/relay";
 import { threadListEnvironmentsAtom } from "../../state/presentation";
@@ -680,6 +684,16 @@ export function HomeScreen(props: HomeScreenProps) {
     selectThread,
     props.onSelectPendingTask,
   );
+  const keyboardCursor = useThreadListKeyboardCursor({
+    items: homeListItems,
+    active: props.visible && tabActive && !selectionMode,
+    selectedThreadKey,
+    listRef,
+    topInset: contentTopInset,
+    bottomInset: listPaddingBottom,
+    onSelectThread: selectThread,
+    onSelectPendingTask: props.onSelectPendingTask,
+  });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the list's visible range after commit to enable swipe gestures on those rows
   useEffect(() => {
     if (swipeEnabled) activateVisibleRows(homeListItems);
@@ -703,6 +717,9 @@ export function HomeScreen(props: HomeScreenProps) {
       <>
         {renderRow(item)}
         {jumpHint ? <ThreadJumpHintBadge label={jumpHint} /> : null}
+        {item.type === "list-thread" || item.type === "list-pending" ? (
+          <ThreadListCursorRing cursor={keyboardCursor} rowKey={item.key} />
+        ) : null}
       </>
     );
   };

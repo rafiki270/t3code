@@ -20,6 +20,12 @@ export type HardwareKeyboardCommand =
   | "copyThreadReference"
   | "toggleSidebar"
   | "cycleHost"
+  | "showList"
+  | "listNext"
+  | "listPrevious"
+  | "listPageDown"
+  | "listPageUp"
+  | "listOpen"
   // Native key capture reports the jump modifier held alone, and let go.
   | "threadJumpHold"
   | "threadJumpRelease";
@@ -104,6 +110,11 @@ export function parseActiveThreadPath(pathname: string): {
   } catch {
     return null;
   }
+}
+
+/** Whether the path is a thread or a draft of one, and not a page opened above it. */
+export function isThreadPagePath(pathname: string): boolean {
+  return /^\/threads(?:\/[^/]+\/[^/]+)?\/?$/.test(pathname);
 }
 
 export function nextEnvironmentId<T extends { readonly environmentId: string }>(

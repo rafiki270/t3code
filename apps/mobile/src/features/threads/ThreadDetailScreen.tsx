@@ -6,6 +6,11 @@ import { FORK_UNAVAILABLE } from "@t3tools/client-runtime/state/composer-dispatc
 import { watchShownPage } from "./threadForkNavigation";
 import { useForkFromRun } from "./useForkFromRun";
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
+import {
+  composerFocusRequest,
+  finishComposerFocusRequest,
+  subscribeComposerFocusRequest,
+} from "../keyboard/composerFocusRequest";
 import { useSidebarWorkspaceTabs } from "../layout/workspace/useSystemWorkspaceTabBar";
 import { useWorkspaceTabs } from "../layout/workspace/WorkspaceTabsContext";
 import {
@@ -703,6 +708,19 @@ function ThreadDetailBody(
     const frame = requestAnimationFrame(() => composerEditorRef.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, [editingRunId, composerEditorRef]);
+  const composerFocusRequested = useSyncExternalStore(
+    subscribeComposerFocusRequest,
+    () => composerFocusRequest() === selectedThreadKey,
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses the native composer once the thread opened from the keyboard is on screen
+  useEffect(() => {
+    if (!composerFocusRequested) return;
+    const frame = requestAnimationFrame(() => {
+      composerEditorRef.current?.focus();
+      finishComposerFocusRequest(selectedThreadKey);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [composerFocusRequested, composerEditorRef, selectedThreadKey]);
   const listRef = useRef<LegendListRef>(null);
   const feedTouchStartRef = useRef<{ pageX: number; pageY: number; timestamp: number } | null>(
     null,
